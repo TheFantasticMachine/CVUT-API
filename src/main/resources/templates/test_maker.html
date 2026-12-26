@@ -15,69 +15,39 @@
 </head>
 <body>
 
-<dialog id="question-popup-wrapper">
+<dialog id="question-popup-wrapper" aria-labelledby="pool-heading">
     <div class="excluded">
         <div class="heading">
-            <i class="fa-solid fa-circle-plus"></i>
-            <h2>Přidat otázku</h2>
+            <h2 id="pool-heading">Přidat otázku</h2>
+            <button type="button" class="close" aria-label="Zavřít">×</button>
         </div>
-        <form action="" class="search-form">
-            <span class="subject"></span>
-            <select id="pool-category-filter" class="add-question-category"></select>
-            <input id="pool-search-input" type="text" name="search" placeholder="Hledat otázku..." />
-        </form>
-
-        <div class="content" id="add-question-popup-content">
-            <div class="question-pool-card" data-question-id="1">
-                <button type="button" class="btn-add-circle" title="Přidat do aktuální varianty">
-                    <i class="fa-solid fa-plus"></i>
-                </button>
-
-                <div class="card-body">
-                    <p class="question-assignment">
-                        Jaký je vzorec pro objem koule o poloměru r?
-                    </p>
-
-                    <div class="card-footer-meta">
-                        <span class="meta-tag category-tag">Geometrie</span>
-                        <span class="meta-tag difficulty-tag">Obtížnost: 3/5</span>
-
-                        <div class="variant-indicators" title="Použití ve variantách">
-                            <span class="v-dot active">A</span>
-                            <span class="v-dot">B</span>
-                            <span class="v-dot">C</span>
-                        </div>
-
-                        <button type="button" class="btn-toggle-answers">
-                            <span>Zobrazit možnosti</span>
-                            <i class="fa-solid fa-chevron-down"></i>
-                        </button>
-                    </div>
-
-                    <div class="preview-answers-drawer">
-                        <div class="answer-row correct">
-                            <span class="option-label">A)</span>
-                            <span class="option-text">(4/3) * &pi; * r&sup3;</span>
-                            <i class="fa-solid fa-check check-icon"></i>
-                        </div>
-                        <div class="answer-row">
-                            <span class="option-label">B)</span>
-                            <span class="option-text">4 * &pi; * r&sup2;</span>
-                        </div>
-                        <div class="answer-row">
-                            <span class="option-label">C)</span>
-                            <span class="option-text">&pi; * r&sup2;</span>
-                        </div>
-                        <div class="answer-row">
-                            <span class="option-label">D)</span>
-                            <span class="option-text">2 * &pi; * r</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="pool-subject">
+            <strong class="subject"></strong>
+            <a href="/questions" target="_blank" rel="noopener">Banka otázek</a>
         </div>
+        <div class="search-form">
+            <input id="pool-search-input" type="search" aria-label="Hledat otázku" placeholder="Hledat zadání nebo #ID">
+            <select id="pool-category-filter" aria-label="Kategorie"></select>
+            <button type="button" id="pool-refresh">Obnovit</button>
+        </div>
+        <div class="content" id="add-question-popup-content" aria-live="polite"></div>
     </div>
 </dialog>
+<template id="pool-card">
+    <div class="question-pool-card">
+        <button type="button" class="btn-add-circle" title="Přidat do aktuální varianty">+</button>
+        <div class="card-body">
+            <p class="question-assignment"></p>
+            <div class="card-footer-meta">
+                <span class="meta-tag category-tag"></span>
+                <span class="meta-tag difficulty-tag"></span>
+                <div class="variant-indicators" title="Použito ve variantách"></div>
+                <button type="button" class="btn-toggle-answers" aria-expanded="false">Možnosti ⌄</button>
+            </div>
+            <div class="preview-answers-drawer"></div>
+        </div>
+    </div>
+</template>
 
 <div class="test-maker-container">
 
@@ -90,7 +60,7 @@
 
         <div class="tool-group">
             <span class="tool-group-label">Nástroje</span>
-            <button class="tool-btn" id="btn-add" title="Přidat otázku z banky">
+            <button class="tool-btn" id="btn-add" disabled title="Přidat otázku z banky">
                 <i class="fa-solid fa-circle-plus"></i>
                 <span>Přidat otázku</span>
             </button>
@@ -105,7 +75,8 @@
         </div>
 
         <div class="tool-group bottom-actions">
-            <button class="action-btn save-btn" id="btn-save">
+            <span id="test-status" role="status"></span>
+            <button class="action-btn save-btn" id="btn-save" disabled>
                 <i class="fa-solid fa-floppy-disk"></i> Uložit návrh
             </button>
             <button class="action-btn export-btn" id="btn-export-pdf">
@@ -120,8 +91,8 @@
         <!-- Top Header: Test Name & Subject Selector -->
         <header class="workspace-top-bar">
             <div class="test-identity-display">
-                <h1 class="display-test-name" id="display-test-name">Architektura počítačů – Test 1</h1>
-                <span class="display-subject-tag" id="display-subject-tag">Operační systémy</span>
+                <h1 class="display-test-name" id="display-test-name">Načítání testu…</h1>
+                <span class="display-subject-tag" id="display-subject-tag"></span>
             </div>
         </header>
 
@@ -144,8 +115,8 @@
 
 <script defer th:src="@{/dist/send_test.js}"></script>
 <script defer th:src="@{/dist/question_manager.js}"></script>
-<script defer th:src="@{/dist/question_pool_modal.js}"></script>
-<script defer th:src="@{/dist/test_maker_settings_modal.js}"></script>
+<script type="module" th:src="@{/dist/question_pool_modal.js}"></script>
+
 
 </body>
 </html>

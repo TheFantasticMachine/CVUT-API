@@ -4,17 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tvorba otázek</title>
-    <link rel="stylesheet" th:href="@{dist/question_style.css}">
+    <link rel="stylesheet" th:href="@{/dist/question_style.css}">
 </head>
 <body>
 
 <div class="question-maker-container">
     <div class="card-header">
-        <h2>Vytvořit otázku</h2>
-        <p class="subtitle">Vyplňte zadání otázky, možnosti odpovědí a metadata níže.</p>
+        <nav><a href="/main2">← Přehled</a><a href="/questions">Banka otázek</a></nav>
+        <h2 id="maker-title">Vytvořit otázku</h2>
+        <p class="subtitle">Po uložení najdete otázku v bance. V testu ji můžete použít po schválení.</p>
     </div>
 
     <form id="question-form" class="question-form">
+        <fieldset id="maker-fields" disabled>
 
         <!-- 1. Question Assignment -->
         <div class="form-group">
@@ -23,17 +25,18 @@
                       placeholder="např. Který protokol pracuje na transportní vrstvě modelu ISO/OSI?" required></textarea>
         </div>
 
-        <!-- 2. Category Selection (From Globals) -->
+        <!-- 2. Category within a subject -->
         <div class="form-group">
-            <label for="categoryID">Kategorie</label>
+            <label for="categoryID">Předmět a kategorie</label>
             <select id="categoryID" name="categoryID" required>
                 <option value="" disabled selected>-- Vyberte kategorii --</option>
                 <option th:each="cat : ${categories}"
-                        th:value="${cat.categoryID}"
-                        th:text="${cat.categoryName}">
+                        th:value="${cat.id}"
+                        th:text="${cat.label}">
                     Sítě
                 </option>
             </select>
+            <span th:if="${#lists.isEmpty(categories)}">Nejdříve je potřeba přiřadit kategorii k předmětu.</span>
         </div>
 
         <!-- 3. Difficulty Slider (1 to 10) -->
@@ -55,7 +58,7 @@
         <div class="answers-section">
             <div class="answers-header">
                 <label>Možnosti odpovědí</label>
-                <span class="hint">Označte přepínač u správné odpovědi.</span>
+                <span class="hint">Vyplňte 4 až 10 možností a označte jednu správnou.</span>
             </div>
 
             <div id="answers-list" class="answers-list">
@@ -65,16 +68,17 @@
             <button type="button" id="add-answer-btn" class="btn-secondary">+ Přidat možnost</button>
         </div>
 
-        <!-- 5. Form Submission Buttons -->
+        </fieldset>
+        <p id="maker-message" role="status" aria-live="polite">Načítání formuláře…</p>
         <div class="form-actions">
-            <button type="submit" class="btn-primary">Uložit otázku</button>
+            <button type="submit" disabled class="btn-primary">Uložit otázku</button>
         </div>
 
     </form>
 </div>
 
-<script th:src="@{dist/question_maker_effects.js}"></script>
-<script type="module" th:src="@{dist/send_question.js}"></script>
+
+<script type="module" th:src="@{/dist/send_question.js}"></script>
 
 </body>
 </html>

@@ -11,5 +11,5 @@ public interface CategoryRepo extends JpaRepository<Category, Integer> {
 
     List<Category> findBySubjectID(Integer subjectID);
 
-    Category findByCategoryName(String categoryName);
+    List<Category> findByCategoryName(String categoryName);
 }

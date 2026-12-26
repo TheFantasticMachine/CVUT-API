@@ -1,54 +1,78 @@
 package com.testgen.restapi;
 
-import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.event.EventListener;
 
 import javax.swing.SwingUtilities;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.net.BindException;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.net.URI;
+import java.util.Locale;
 
 @SpringBootApplication
 public class RestApiApplication {
 
-    private static ConfigurableApplicationContext context;
-
     public static void main(String[] args) {
-        // Enforce non-headless mode before Spring Boot initializes
-        System.setProperty("java.awt.headless", "false");
-
-        context = new SpringApplicationBuilder(RestApiApplication.class)
-                .headless(false)
+        new SpringApplicationBuilder(RestApiApplication.class)
+                .headless(GraphicsEnvironment.isHeadless())
+                // A configured server.port or --server.port still takes priority.
+                .properties("server.port=" + defaultPort())
                 .run(args);
     }
 
-    @EventListener(ApplicationReadyEvent.class)
-    public void onApplicationReady() {
-        // Open the default browser
-        openBrowser("http://localhost:8080/");
-
-        // Setup the System Tray on the AWT Event Dispatch Thread
-        SwingUtilities.invokeLater(this::createTrayIcon);
+    private static int defaultPort() {
+        // Keep the familiar address when available. Port 0 lets the OS allocate a free port.
+        try (ServerSocket probe = new ServerSocket()) {
+            probe.setReuseAddress(true);
+            probe.bind(new InetSocketAddress(8080));
+        } catch (BindException busy) {
+            return 0;
+        } catch (IOException ignored) {
+            // Let Tomcat report any other startup error.
+        }
+        return 8080;
     }
 
-    private void openBrowser(String url) {
+    @EventListener(ApplicationReadyEvent.class)
+    public void onApplicationReady(ApplicationReadyEvent event) {
+        var env = event.getApplicationContext().getEnvironment();
+        Integer port = env.getProperty("local.server.port", Integer.class);
+        if (port == null) return; // Non-web tests have no server.
+        String scheme = env.getProperty("server.ssl.enabled", Boolean.class, false) ? "https" : "http";
+        String path = env.getProperty("server.servlet.context-path", "").replaceAll("/+$", "");
+        URI url = URI.create(scheme + "://localhost:" + port + path + "/");
+        System.out.println("[TestGen] " + url);
+        if (GraphicsEnvironment.isHeadless()) return;
+        openBrowser(url);
+        SwingUtilities.invokeLater(() -> createTrayIcon(url));
+    }
+
+    private void openBrowser(URI url) {
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(new URI(url));
-            } else {
-                new ProcessBuilder("cmd", "/c", "start", url).start();
+                Desktop.getDesktop().browse(url);
+                return;
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (IOException | UnsupportedOperationException ignored) {
+            // Try the operating system's URL handler below.
+        }
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+        String handler = os.startsWith("windows") ? "explorer.exe"
+                : os.startsWith("mac") ? "open" : "xdg-open";
+        try {
+            new ProcessBuilder(handler, url.toASCIIString()).start();
+        } catch (IOException e) {
+            System.err.println("[TestGen] Open this address in your browser: " + url);
         }
     }
 
-    private void createTrayIcon() {
+    private void createTrayIcon(URI url) {
         if (!SystemTray.isSupported()) {
             System.err.println("SystemTray is not supported on this platform.");
             return;
@@ -67,21 +91,14 @@ public class RestApiApplication {
         PopupMenu popup = new PopupMenu();
 
         MenuItem openItem = new MenuItem("Open in Browser");
-        openItem.addActionListener(e -> openBrowser("http://localhost:8080/"));
+        openItem.addActionListener(e -> openBrowser(url));
         popup.add(openItem);
 
         popup.addSeparator();
 
         MenuItem exitItem = new MenuItem("Exit");
-        exitItem.addActionListener(e -> {
-            try {
-                if (context != null) {
-                    SpringApplication.exit(context, () -> 0);
-                }
-            } finally {
-                System.exit(0);
-            }
-        });
+        // The JVM shutdown hook closes the Spring context and its connection pool.
+        exitItem.addActionListener(e -> System.exit(0));
         popup.add(exitItem);
 
         TrayIcon trayIcon = new TrayIcon(image, "CVUT TestGen", popup);

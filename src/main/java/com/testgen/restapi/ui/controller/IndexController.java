@@ -1,7 +1,6 @@
 package com.testgen.restapi.ui.controller;
 
 import com.testgen.restapi.api.service.SubjectService;
-import com.testgen.restapi.core.Globals;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -10,6 +9,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 public class IndexController {
+    private final SubjectService subjects;
+
+    public IndexController(SubjectService subjects) {
+        this.subjects = subjects;
+    }
 
     // 1. Root route automatically loads Login
     @GetMapping("/")
@@ -30,7 +34,7 @@ public class IndexController {
             return "redirect:/login";
         }
         // Pass subjects into template so the "New Test" modal can list them dynamically
-        model.addAttribute("subjects", Globals.subjects);
+        model.addAttribute("subjects", subjects.getAllSubjects());
         return "main";
     }
 
@@ -40,7 +44,7 @@ public class IndexController {
             return "redirect:/login";
         }
         // Pass subjects into template so the "New Test" modal can list them dynamically
-        model.addAttribute("subjects", Globals.subjects);
+        model.addAttribute("subjects", subjects.getAllSubjects());
         return "main2";
     }
 
@@ -56,7 +60,7 @@ public class IndexController {
         return "redirect:/login";
     }
 
-    @GetMapping("/admin/approval")
+    @GetMapping({"/questions", "/admin/approval"})
     public String approvalPage(HttpSession session) {
         // Restrict access to logged-in users or ADMIN roles
         if (session == null || session.getAttribute("currentUser") == null) {

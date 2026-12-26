@@ -36,18 +36,15 @@
         </div>
         <div class="quick-stats-group">
             <div class="stat-card">
-                <span class="stat-number">4</span>
+                <span class="stat-number" th:text="${#lists.size(subjects)}">0</span>
                 <span class="stat-label">Subjects</span>
             </div>
-            <div class="stat-card">
-                <span class="stat-number">100+</span>
-                <span class="stat-label">Question Pool</span>
-            </div>
+
         </div>
     </section>
 
     <!-- Quick Access Action Cards -->
-    <a th:href="@{main2}"> main 2 </a>
+
     <section class="tools-grid">
         <div class="tool-card launch-test-card" id="card-launch-test">
             <div class="tool-icon"><i class="fa-solid fa-file-circle-plus"></i></div>
@@ -67,13 +64,13 @@
             <span class="btn-tool-action secondary">Open Builder</span>
         </a>
 
-        <a th:href="@{/admin/approval}" class="tool-card link-card">
+        <a th:href="@{/questions}" class="tool-card link-card">
             <div class="tool-icon q-icon"><i class="fa-solid fa-pen-ruler"></i></div>
             <div class="tool-info">
-                <h3>Question Approval</h3>
-                <p>Author and submit questions to the pool for approval.</p>
+                <h3>Question Bank</h3>
+                <p>Search saved questions and check their approval status.</p>
             </div>
-            <span class="btn-tool-action secondary">Open Builder</span>
+            <span class="btn-tool-action secondary">Browse</span>
         </a>
     </section>
 
@@ -92,36 +89,6 @@
 
         <!-- Test Cards Grid -->
         <div class="tests-grid">
-            <article class="test-item-card">
-                <div class="test-card-top">
-                    <span class="subject-badge math">Mathematics</span>
-                    <span class="test-status draft">Draft</span>
-                </div>
-                <h3 class="test-title">Calculus & Linear Algebra Midterm</h3>
-                <div class="test-meta-info">
-                    <span><i class="fa-solid fa-layer-group"></i> 3 Variants (A, B, C)</span>
-                    <span><i class="fa-regular fa-clock"></i> Modified 2h ago</span>
-                </div>
-                <div class="test-card-actions">
-                    <a th:href="@{/test_maker}" class="btn-edit-test">Continue Editing</a>
-                </div>
-            </article>
-
-            <article class="test-item-card">
-                <div class="test-card-top">
-                    <span class="subject-badge os">Operating Systems</span>
-                    <span class="test-status complete">Ready</span>
-                </div>
-                <h3 class="test-title">Processes, Threads & Memory Exam</h3>
-                <div class="test-meta-info">
-                    <span><i class="fa-solid fa-layer-group"></i> 2 Variants (A, B)</span>
-                    <span><i class="fa-regular fa-clock"></i> Yesterday</span>
-                </div>
-                <div class="test-card-actions">
-                    <a th:href="@{/test_maker}" class="btn-edit-test">Open Test</a>
-                </div>
-            </article>
-
         </div>
     </section>
 
@@ -148,11 +115,6 @@
                 <select id="new-test-subject" required>
                     <option value="" disabled selected>Select Subject...</option>
                     <option th:each="sub : ${subjects}" th:value="${sub.subjectID}" th:text="${sub.subjectName}">Subject</option>
-                    <!-- Fallback options if subjects list isn't ready in model -->
-                    <option th:if="${#lists.isEmpty(subjects)}" value="1">Mathematics</option>
-                    <option th:if="${#lists.isEmpty(subjects)}" value="2">Operating Systems</option>
-                    <option th:if="${#lists.isEmpty(subjects)}" value="3">Computer Networks</option>
-                    <option th:if="${#lists.isEmpty(subjects)}" value="4">Java Programming</option>
                 </select>
             </div>
 

@@ -22,19 +22,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             const subjectName = subjectSelect.options[subjectSelect.selectedIndex].text;
             const subjectId = subjectSelect.value;
 
-            // Stash in session storage for test_maker.html to pick up
-            // sessionStorage.setItem("test-name", titleInput);
-            // sessionStorage.setItem("subject", subjectName);
-            // sessionStorage.setItem("subject-id", subjectId);
-
             try {
                 const payload = {
                     title: titleInput,
                     subject_name: subjectName,
                     subject_id: subjectId
                 };
-
-                console.table(payload)
 
                 const response = await fetch("/api/test_save/new", {
                     method: 'POST',
@@ -53,7 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 window.location.href = `/test_maker`;
             }
             catch (error) {
-                console.error(error.message);
+                alert("Test se nepodařilo vytvořit. Zkontrolujte přihlášení a vybraný předmět.");
             }
         });
     }
@@ -70,7 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.querySelector(".user-role").innerText = user.role.toLowerCase();
 
 
-        const testSummariesResponse = await fetch(`/api/test_save/summaries-by-user-id?userId=${user.Id}`);
+        const testSummariesResponse = await fetch(`/api/test_save/summaries-by-user-id?userId=${user.Id ?? user.id}`);
         if (!testSummariesResponse.ok) {
             throw new Error("summaries not found");
         }
@@ -105,19 +98,26 @@ document.addEventListener("DOMContentLoaded", async () => {
             testCard.classList.add("test-item-card");
             testCard.innerHTML = `
             <div class="test-card-top">
-                    <span class="subject-badge math">${summary.subjectName}</span>
-                    <span class="test-status ${summary.status.toLowerCase()}">${summary.status}</span>
+                    <span class="subject-badge math"></span>
+                    <span class="test-status"></span>
                 </div>
-                <h3 class="test-title">${summary.title}</h3>
+                <h3 class="test-title"></h3>
                 <div class="test-meta-info">
-                    <span><i class="fa-solid fa-layer-group"></i> ${summary.variants.length} Variants ${getVariantLetters(summary)}</span>
+                    <span><i class="fa-solid fa-layer-group"></i></span>
                 </div>
                 <div class="test-card-actions">
-                    <a th:href="@{/test_maker}" class="btn-edit-test"> 
+                    <a href="/test_maker" class="btn-edit-test">
                       ${summary.status !== 'DRAFT' ? 'Open Test' : 'Continue Editing' }  
                     </a>
                 </div>
             `;
+            testCard.querySelector(".test-title").textContent = summary.title;
+            testCard.querySelector(".subject-badge").textContent = summary.subjectName;
+            const status = testCard.querySelector(".test-status");
+            status.textContent = summary.status;
+            status.classList.add(summary.status.toLowerCase());
+            testCard.querySelector(".test-meta-info span").append(
+                " " + summary.variants.length + " " + getVariantLetters(summary));
             testGrid.appendChild(testCard);
 
             testCard.querySelector('a.btn-edit-test').addEventListener("click", (e) => {

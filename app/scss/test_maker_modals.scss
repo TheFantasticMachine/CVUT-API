@@ -35,34 +35,29 @@ dialog {
 }
 
 #question-popup-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-
+  width: min(840px, 94vw);
+  color: $text-main;
+  &[open] { display: block; }
+  button { cursor:pointer; }
+  .btn-add-circle:disabled { opacity:.4; cursor:default; }
+  .card-body { min-width:0; overflow-wrap:anywhere; }
+  .preview-answers-drawer { font-size:.85rem; }
+  .preview-answers-drawer label:has(input) { cursor:pointer; }
+  input { accent-color:#4f46e5; }
   .excluded {
-    padding: 15px;
-
-    .heading {
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: start;
-      padding: 15px;
-      background-color: #78BAED;
-      border-radius: 2em;
-      height: 10%;
-
-      color: white;
-      font-weight: 750;
-      font-size: 22px;
-
-      i {
-        margin-right: 10px;
-        font-size: 40px;
-      }
+    padding: .5rem;
+    .heading, .pool-subject, .search-form {
+      display:flex; align-items:center; gap:.7rem; justify-content:space-between;
+      margin-bottom:1rem; flex-wrap:wrap;
     }
-
+    .heading { font-size:1rem; }
+    .pool-subject a { color:#4338ca; }
+    .search-form input, .search-form select { flex:1 1 200px; min-width:0; }
+    .search-form > *, .close {
+      padding:.6rem; border:1px solid $border-color; border-radius:8px;
+      background:white; color:$text-main; font-size:.9rem;
+    }
+    .close { font-size:1.5rem; border:none; padding:0 .6rem; }
     .content {
       //display: none;
       padding: 10px;
@@ -270,26 +265,6 @@ dialog {
       }
     }
 
-    .default-error {
-      margin: 85px 25px 25px 25px;
-      color: #DFDFDF;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      height: 90%;
-
-      i {
-        font-size: 100px;
-        margin-bottom: 30px;
-      }
-    }
   }
 }
-dialog::backdrop {
-  /* From https://css.glass */
-  background: rgba(255, 255, 255, 0);
-  backdrop-filter: blur(8.6px);
-}
-
-#settings-popup-wrapper {}
+#test-status { font-size:.85rem; }

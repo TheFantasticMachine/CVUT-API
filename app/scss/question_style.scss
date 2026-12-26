@@ -167,14 +167,14 @@ body {
     border-radius: 8px;
     transition: background-color 0.2s ease, border-color 0.2s ease;
 
-    // 🔴 Default State: Soft Red (Incorrect)
-    background-color: #fef2f2;
-    border: 1px solid #fca5a5;
+    // Default option
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
 
       .answer-letter {
         font-weight: 700;
         font-size: 0.9rem;
-        color: #dc2626; // Red text for default letter
+        color: $text-muted;
         background-color: #ffffff;
         width: 28px;
         height: 28px;
@@ -182,7 +182,7 @@ body {
         align-items: center;
         justify-content: center;
         border-radius: 6px;
-        border: 1px solid #fca5a5;
+        border: 1px solid #cbd5e1;
         flex-shrink: 0;
         transition: all 0.2s ease;
       }
@@ -220,7 +220,7 @@ body {
         flex-shrink: 0;
 
         input[type="radio"] {
-          display: none; // Hide native radio button
+          display: inline-block; margin-right: .4rem; accent-color: $success-color;
 
           &:checked + .radio-custom {
             background-color: #16a34a;
@@ -302,5 +302,26 @@ body {
     &:hover {
       background-color: $primary-hover;
     }
+  }
+}
+.question-maker-container {
+  min-width: 0;
+  box-sizing: border-box;
+  nav { display:flex; justify-content:space-between; margin-bottom:1.5rem; }
+  a { color: $primary-hover; font-size:.9rem; font-weight:600; }
+  fieldset { display:flex; flex-direction:column; gap:1.25rem; min-width:0; border:none; margin:0; padding:0; }
+  .answer-row input[type="text"] { min-width:0; }
+  textarea { font-family: inherit; }
+  button:disabled { opacity:.55; cursor:default; }
+  #maker-message { margin:0; font-size:.9rem; line-height:1.6; }
+  #maker-message:empty { display:none; }
+  #maker-message.error { color:#b91c1c; }
+  #maker-message.saved { padding:1rem; border-radius:8px; background:#ecfdf5; color:#166534; }
+  @media (max-width:560px) {
+    padding:1rem;
+    .answers-header { flex-direction:column; gap:.3rem; }
+    .answer-row { flex-wrap:wrap; }
+    .answer-row input[type="text"] { flex-basis:68%; }
+    .answer-row .btn-icon-remove { margin-left:auto; }
   }
 }

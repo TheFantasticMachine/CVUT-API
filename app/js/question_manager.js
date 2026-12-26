@@ -7,7 +7,7 @@ let testSubject;
 class TestVariant {
 
     constructor() {
-        if (allVariants.length > 26 ) { throw new Error("Příliš mnoho variant"); }
+        if (allVariants.length >= 26 ) { throw new Error("Příliš mnoho variant"); }
 
         this.letter = String.fromCharCode(65 + allVariants.length);
 
@@ -48,11 +48,12 @@ class TestVariant {
         <span class="header-test-variant">Varianta: ${this.letter}</span>
         <hr>
         <div class="header-row-one">
-            <span class="header-test-subject">Předmět: ${testSubject.name}</span>
+            <span class="header-test-subject">Předmět: </span>
             <span class="header-test-date">Datum: </span>
         </div>
         <span class="header-name">Jméno: </span>
         <hr>`;
+        header.querySelector(".header-test-subject").append(testSubject.name);
         parent.appendChild(header);
         const divider = document.createElement("hr");
         divider.classList.add("preview-divider");
@@ -77,7 +78,7 @@ class TestVariant {
                 q.classList.add("question");
                 let html = `
                 <div id="flex-row-one">
-                   <textarea type="text" name="assignment" class="assignment"> ${question.assignment} </textarea>
+                   <textarea type="text" name="assignment" class="assignment"></textarea>
                    <button class="remove" title="Odebrat otázku">
                    </button>
                </div>
@@ -87,7 +88,7 @@ class TestVariant {
                     html += `
                     <div class="answer ${answer.correct ? "correct" : ""}">
                        <span class="letter">${String.fromCharCode(65 + question.answers.indexOf(answer))}</span>
-                       <input name="answer" type="text" value="${answer.answerText}">
+                       <input name="answer" type="text" >
                        <i class="fa-solid fa-grip-lines"></i>
                    </div>`;
                 });
@@ -95,6 +96,10 @@ class TestVariant {
                 html += `</div>
                     <button class="change">Uložit změnu</button>`
                 q.innerHTML = html;
+                q.querySelector("textarea").value = question.assignment;
+                q.querySelectorAll("input[name=answer]").forEach((input, i) => {
+                    input.value = question.answers[i].answerText;
+                });
                 q.dataset.instanceId = question.instanceId;
                 questionListPreview.appendChild(q);
             });
@@ -202,6 +207,7 @@ document.getElementById("add-variant-btn").addEventListener("click", (e) => {
 window.addEventListener("load", async (e) => {
     try {
         const testID = sessionStorage.getItem("current_test_id");
+        if (!testID) throw new Error("Vyberte test na přehledu.");
         const response = await fetch(`/api/test_save/test-by-id?testId=${parseInt(testID)}`);
         if (!response.ok) {
             throw new Error("Test nebyl nalezen");
@@ -221,12 +227,20 @@ window.addEventListener("load", async (e) => {
 
         for (const data in testData) {
             const variant = new TestVariant();
-            testData[data].forEach(question => {
-                variant.addQuestion(question);
-            });
+            variant.questions = testData[data];
+            for (const q of variant.questions) {
+                // Older saves could contain a null in place of a missing correct option.
+                q.answers = (q.answers || []).filter(Boolean);
+                if (q.answers.length !== 4 || q.answers.filter(a => a.correct).length !== 1) {
+                    document.getElementById("test-status").textContent =
+                        "Zkontrolujte otázku #" + q.questionID + " ve variantě " + variant.letter + ". Má neplatné odpovědi.";
+                }
+            }
             allVariants.push(variant);
         }
+        if (!allVariants.length) allVariants.push(new TestVariant());
         allVariants[0].setActive();
+        document.getElementById("btn-save").disabled = false;
 
         window.TestManager.testData.data = testData;
         window.TestManager.testConfig = testConfig;
@@ -236,17 +250,23 @@ window.addEventListener("load", async (e) => {
         }));
     }
     catch (error) {
-        console.error(error.message);
+        document.getElementById("display-test-name").textContent = "Test se nepodařilo načíst";
+        document.getElementById("test-status").textContent = error.message;
     }
 });
 
 document.getElementById("btn-save").addEventListener("click", async (e) => {
+    const status = document.getElementById("test-status");
+    const button = e.currentTarget;
+    button.disabled = true;
+    status.textContent = "Ukládání…";
     try {
         let testData = new Map();
         allVariants.forEach(variant => {
             testData.set(variant.letter, variant.questions);
         });
 
+        testConfig.variants = Array.from(testData.keys());
         const response = await fetch(`/api/test_save/save/${parseInt(sessionStorage.getItem("current_test_id"))}`, {
             method: 'PUT',
             headers: {
@@ -260,16 +280,20 @@ document.getElementById("btn-save").addEventListener("click", async (e) => {
             throw new Error("Uložení selhalo");
         }
 
-        const request = await response.json();
-        console.log(request);
-    }
-    catch (error) {
-        console.error(error.message);
+        status.textContent = "Návrh byl uložen.";
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
     }
 });
 
 document.getElementById("btn-delete-variant").addEventListener("click", (e) => {
-    window.TestManager.getActiveVariant().delete();
+    if (allVariants.length <= 1) {
+        document.getElementById("test-status").textContent = "Test musí mít alespoň jednu variantu.";
+        return;
+    }
+    window.TestManager.getActiveVariant()?.delete();
 });
 
 window.TestManager = {

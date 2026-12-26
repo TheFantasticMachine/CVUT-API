@@ -29,9 +29,6 @@
 
 <main class="dashboard-container">
 
-    <!-- Welcome Banner / Quick Stats -->
-    <section class="overview-banner">
-    </section>
 
     <!-- Quick Access Action Cards -->
     <section class="tools-grid">
@@ -51,6 +48,15 @@
                 <p>Vytvářejte a odesílejte otázky do banky ke schválení.</p>
             </div>
             <span class="btn-tool-action secondary">Otevřít editor</span>
+        </a>
+
+        <a th:href="@{/questions}" class="tool-card link-card">
+            <div class="tool-icon"><i class="fa-solid fa-layer-group"></i></div>
+            <div class="tool-info">
+                <h3>Banka otázek</h3>
+                <p>Vyhledejte uložené otázky a zkontrolujte jejich stav.</p>
+            </div>
+            <span class="btn-tool-action secondary">Procházet</span>
         </a>
     </section>
 
@@ -74,13 +80,6 @@
 
 </main>
 
-<!-- Modal: Show questions from subject -->
-<dialog class="modal-dialog" id="show-questions">
-    <h1 class="subject-name">Předmět</h1>
-    <div class="categories"></div>
-    <div class="question-display"></div>
-</dialog>
-
 <!-- Modal: New Test Creation Popup -->
 <dialog class="modal-dialog" id="new-test-dialog">
     <div class="dialog-box">
@@ -102,10 +101,6 @@
                 <select id="new-test-subject" required>
                     <option value="" disabled selected>Vyberte předmět...</option>
                     <option th:each="sub : ${subjects}" th:value="${sub.subjectID}" th:text="${sub.subjectName}">Předmět</option>
-                    <option th:if="${#lists.isEmpty(subjects)}" value="1">Matematika</option>
-                    <option th:if="${#lists.isEmpty(subjects)}" value="2">Operační systémy</option>
-                    <option th:if="${#lists.isEmpty(subjects)}" value="3">Počítačové sítě</option>
-                    <option th:if="${#lists.isEmpty(subjects)}" value="4">Programování v Javě</option>
                 </select>
             </div>
 

@@ -1,86 +1,112 @@
 package com.testgen.restapi.api.controller;
 
-import com.testgen.restapi.api.model.Answer;
 import com.testgen.restapi.api.model.Question;
+import com.testgen.restapi.api.model.QuestionRequest;
+import com.testgen.restapi.api.model.QuestionView;
 import com.testgen.restapi.api.model.User;
 import com.testgen.restapi.api.service.QuestionService;
+import com.testgen.restapi.api.service.UserService;
 import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
-@CrossOrigin(origins = "*")
+import static org.springframework.http.HttpStatus.*;
+
 @RestController
 @RequestMapping("/api/question")
 public class QuestionApiController {
+    private final QuestionService questions;
+    private final UserService users;
 
-    public record AddQuestionRequest(
-            Integer categoryID,
-            String assignment,
-            Integer difficulty,
-            List<Answer> answers
-    ){}
-
-    private final QuestionService questionService;
-
-    @Autowired
-    public QuestionApiController(QuestionService questionService) {
-        this.questionService = questionService;
+    public QuestionApiController(QuestionService questions, UserService users) {
+        this.questions = questions;
+        this.users = users;
     }
 
-    // 1. Get single question by ID: GET /api/question/get?id=1
+    private User currentUser(HttpSession session) {
+        User loggedIn = (User) session.getAttribute("currentUser");
+        User user = loggedIn == null ? null : users.findById(loggedIn.getId());
+        if (user == null) throw new ResponseStatusException(UNAUTHORIZED, "Přihlaste se prosím znovu.");
+        return user;
+    }
+
     @GetMapping("/get")
-    public ResponseEntity<Question> getQuestion(@RequestParam int id) {
-        Question question = questionService.getQuestionById(id);
-        if (question == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(question);
+    public QuestionView get(@RequestParam int id, HttpSession session) {
+        return questions.get(id, currentUser(session));
     }
 
-    // 2. Get all questions for a subject: GET /api/question/by-subject-id?subjectId=1
+    @GetMapping("/all")
+    public List<QuestionView> all(HttpSession session) {
+        return questions.browse(currentUser(session), null);
+    }
+
+    @GetMapping("/status/{status}")
+    public List<QuestionView> byStatus(@PathVariable String status, HttpSession session) {
+        return questions.browse(currentUser(session), status);
+    }
+
     @GetMapping("/by-subject-id")
-    public ResponseEntity<List<Question>> getQuestionsBySubjectId(@RequestParam(required = false, defaultValue = "1") Integer subjectId) {
-        List<Question> questions = questionService.getQuestionsBySubjectId(subjectId);
-        return ResponseEntity.ok(questions);
+    public List<QuestionView> bySubject(@RequestParam int subjectId, HttpSession session) {
+        return questions.bySubject(subjectId, currentUser(session));
     }
 
-    // GET /api/question/by-subject-name?subjectName=name
     @GetMapping("/by-subject-name")
-    public ResponseEntity<List<Question>> getQuestionsBySubjectName(@RequestParam String subjectName) {
-        List<Question> questions = questionService.getQuestionsBySubjectName(subjectName);
-        return ResponseEntity.ok(questions);
+    public List<QuestionView> bySubjectName(@RequestParam String subjectName, HttpSession session) {
+        return questions.bySubjectName(subjectName, currentUser(session));
     }
 
     @GetMapping("/by-category-name")
-    public ResponseEntity<List<Question>> getQuestionsByCategory(@RequestParam String categoryName) {
-        List<Question> questions = questionService.getQuestionsByCategoryName(categoryName);
-        return ResponseEntity.ok(questions);
-    }
-
-    // 3. Get all approved questions: GET /api/question/all
-    @GetMapping("/all")
-    public ResponseEntity<List<Question>> getAllQuestions() {
-        List<Question> questions = questionService.getAllQuestions();
-        return ResponseEntity.ok(questions);
+    public List<QuestionView> byCategory(@RequestParam String categoryName, HttpSession session) {
+        return questions.byCategoryName(categoryName, currentUser(session));
     }
 
     @PostMapping("/add")
-    public ResponseEntity<?> addQuestion(@RequestBody AddQuestionRequest request, HttpSession session) {
-        User user = (User) session.getAttribute("currentUser");
-        Optional<Question> question = questionService.addQuestion(request, user);
-        if (question.isPresent()) {
-            return ResponseEntity.ok(Map.of(
-                    "status", "success",
-                    "questionID", question.get().getQuestionID()
-            ));
-        }
+    public Map<String, Object> add(@RequestBody QuestionRequest request, HttpSession session) {
+        return saved(questions.submit(null, request, currentUser(session)));
+    }
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("status", "fail"));
+    @PutMapping("/{id}")
+    public Map<String, Object> edit(@PathVariable int id, @RequestBody QuestionRequest request, HttpSession session) {
+        return saved(questions.submit(id, request, currentUser(session)));
+    }
+
+    private Map<String, Object> saved(Question q) {
+        return Map.of("status", "success", "questionID", q.getQuestionID(), "questionStatus", q.getStatus());
+    }
+
+    @PostMapping("/{id}/approve")
+    @ResponseStatus(NO_CONTENT)
+    public void approve(@PathVariable int id, HttpSession session) {
+        questions.review(id, currentUser(session), true, null);
+    }
+
+    public record Feedback(String message) {}
+
+    @PostMapping("/{id}/feedback")
+    @ResponseStatus(NO_CONTENT)
+    public void feedback(@PathVariable int id, @RequestBody Feedback feedback, HttpSession session) {
+        questions.review(id, currentUser(session), false, feedback.message());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(NO_CONTENT)
+    public void delete(@PathVariable int id, HttpSession session) {
+        questions.delete(id, currentUser(session));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<?> requestError(ResponseStatusException e) {
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of("error", e.getReason()));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<?> constraintError() {
+        return ResponseEntity.status(CONFLICT).body(Map.of("error",
+                "Databáze změnu odmítla. Zkontrolujte vazby na další záznamy a omezení tabulek."));
     }
 }

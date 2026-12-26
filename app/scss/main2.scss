@@ -543,3 +543,9 @@ dialog.modal-dialog {
     }
   }
 }
+.tools-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  .tool-card { flex-wrap: wrap; gap: 1rem; }
+  .tool-card .tool-info { min-width: 150px; }
+  .tool-card .btn-tool-action { flex-basis: 100%; text-align: center; }
+}
